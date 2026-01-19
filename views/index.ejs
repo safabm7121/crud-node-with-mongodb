@@ -1,180 +1,80 @@
 <!DOCTYPE html>
-<html>
-<body>
-  <h1>Products</h1>
-  
-  <!-- Minimal Table -->
-  <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse;">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Name</th>
-        <th>Price</th>
-        <th><button id ="create-btn">Add</button></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% products.forEach(product => { %>
-        <tr>
-          <td><%= product.id %></td>
-          <td><%= product.name %></td>
-          <td>$<%= product.price %></td>
-          <td>
-            <!-- Fix: Use data attributes instead of inline onclick with EJS -->
-            <button class="update-btn" 
-                    data-id="<%= product.id %>" 
-                    data-name="<%= product.name %>" 
-                    data-price="<%= product.price %>">
-              Update
-            </button>
-            <button id="delete-btn" onclick="deleteProduct('<%= product.id %>')" data-id="<%= product.id %>">Delete</button>
-          </td>
-        </tr>
-      <% }) %>
-    </tbody>
-  </table>
+<html lang="en">
+<head>
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/static/bootstrap/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
 
-  <div id="updateForm" style="display: none; margin-top: 20px; padding: 10px; border: 1px solid #ccc;">
-    <h3>Update Product</h3>
-    <form method="POST" id="updateProductForm">
-      <input type="hidden" name="_method" value="PUT">
-      <input type="hidden" id="updateId">
-      
-      <label>Name:</label>
-      <input type="text" name="name" id="updateName" required>
-      <br><br>
-      
-      <label>Price:</label>
-      <input type="number" name="price" id="updatePrice" step="0.01" required>
-      <br><br>
-      
-      <button type="submit">Save Changes</button>
-      <button type="button" onclick="document.getElementById('updateForm').style.display='none'">Cancel</button>
-    </form>
+  <div class="container py-5">
+    <h1 class="mb-4 text-center text-primary fw-bold"><%= title %></h1>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-dark text-white fw-semibold">
+        Product List
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-striped table-hover mb-0 text-center">
+          <thead class="table-dark">
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Price</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (products && products.length > 0) { %>
+              <% products.forEach(product => { %>
+                <tr>
+                  <td><%= product.id %></td>
+                  <td><%= product.name %></td>
+                  <td>$<%= product.price %></td>
+                  <td>
+                    <form method="POST" action="/api/products/<%= product.id %>/delete" class="d-inline">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+
+                    <form method="POST" action="/api/products/<%= product.id %>/update" class="d-inline">
+                      <input type="text" name="name" value="<%= product.name %>" 
+                             class="form-control form-control-sm d-inline w-auto" required>
+                      <input type="number" name="price" value="<%= product.price %>" 
+                             class="form-control form-control-sm d-inline w-auto" required>
+                      <button type="submit" class="btn btn-warning btn-sm">Update</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="4" class="text-muted">No products available</td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-success text-white fw-semibold">
+        Add a New Product
+      </div>
+      <div class="card-body">
+        <form method="POST" action="/api/products">
+          <div class="mb-3">
+            <label for="name" class="form-label">Product Name</label>
+            <input type="text" class="form-control" id="name" name="name" placeholder="Enter product name" required>
+          </div>
+          <div class="mb-3">
+            <label for="price" class="form-label">Price</label>
+            <input type="number" class="form-control" id="price" name="price" placeholder="Enter product price" required>
+          </div>
+          <button type="submit" class="btn btn-success w-100">Add Product</button>
+        </form>
+      </div>
+    </div>
   </div>
-  <div id="createForm" style="display: none; margin-top: 20px; padding: 10px; border: 1px solid #ccc;">
-    <h3>Create Product</h3>
-    <form method="POST" id="createProductForm">
-      <input type="hidden" name="_method" value="POST">
-      <input type="hidden" id="createId">
-      
-      <label>Name:</label>
-      <input type="text" name="name" id="createName" required>
-      <br><br>
-      
-      <label>Price:</label>
-      <input type="number" name="price" id="createPrice" step="0.01" required>
-      <br><br>
-      
-      <button type="submit" >Save Changes</button>
-      <button type="button" onclick="document.getElementById('createForm').style.display='none'">Cancel</button>
-    </form>
-  </div>
 
-  <script>
-    document.querySelectorAll('.update-btn').forEach(button => {
-      button.addEventListener('click', function() {
-        const id = this.getAttribute('data-id');
-        const name = this.getAttribute('data-name');
-        const price = this.getAttribute('data-price');
-        document.getElementById('updateId').value = id;
-        document.getElementById('updateName').value = name;
-        document.getElementById('updatePrice').value = price;
-        document.getElementById('updateForm').style.display = 'block';
-      });
-    });
-    
-    
-
-
-    document.getElementById('updateProductForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      
-      const id = document.getElementById('updateId').value;
-      const name = document.getElementById('updateName').value;
-      const price = document.getElementById('updatePrice').value;
-      
-      try {
-        const response = await fetch(`/api/products/${id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ name, price })
-        });
-        
-        if (response.ok) {
-          alert('Product updated successfully!');
-          location.reload(); // Refresh page to see changes
-        } else {
-          alert('Error updating product');
-        }
-      } catch (error) {
-        alert('Error: ' + error.message);
-      }
-    });
-     
-
-    let createBtn = document.getElementById("create-btn");
-    createBtn.addEventListener("click", function(){
-      document.getElementById('createForm').style.display = 'block';
-    });
-
-
-    document.getElementById('createProductForm').addEventListener('submit', async function(e){
-      e.preventDefault();
-      const name = document.getElementById('createName').value;
-      const price = document.getElementById('createPrice').value;
-      try{
-        const response = await fetch('/api/products',{
-          method:'POST',
-          headers:{
-            'Content-Type':'application/json',
-          },
-          body:JSON.stringify({name,price})
-        });
-        if (response.ok){
-          alert('Product created successfully!');
-          location.reload();
-        } else {
-          alert('Error creating product');
-        }
-      } catch (error){
-        alert('Error: '+ error.message);
-      }
-    });
-
-    let deleteBtn = document.getElementById("delete-btn");
-
-    function deleteProduct(id){
-      
-      fetch(`/api/products/${id}`,{
-        method:'DELETE'
-      }).then(res=>res.json())
-      .then(data=>{
-        alert(data.message)
-        location.reload()
-      }).catch(err=>{
-        alert('Error: '+ err.message)
-      })
-    }
-
-
- /* deleteBtn.addEventListener("click",  function deleteProduct(){
-      let id = this.getAttribute("data-id");
-      console.log('Deleting product with id: '+ id);
-    alert('Deleting product with id: '+ id);
-      fetch('/api/products/'+id,{
-        method:'DELETE'
-      }).then(res=>res.json())
-      .then(data=>{
-        alert(data.message)
-        location.reload()
-      }).catch(err=>{
-        alert('Error: '+ err.message)
-      })
-    });
-    */
-  </script>
+  <script src="/static/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

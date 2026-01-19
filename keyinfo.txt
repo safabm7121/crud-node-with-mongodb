@@ -1,0 +1,59 @@
+ server.js
+This is the entry point of your app.
+- const express = require("express"); → Loads Express framework.
+- const cors = require("cors"); → Allows cross‑origin requests (frontend can call backend).
+- const path = require("path"); → Helps build file paths safely.
+- const productController = require("./controller/productController"); → Imports your product routes.
+- const { getAllProducts } = require("./services/serviceProduct"); → Imports helper to read products.
+- app.use(cors()); → Enables CORS.
+- app.use(express.json()); → Parses JSON request bodies.
+- app.use(express.urlencoded({ extended: true })); → Parses form submissions.
+- app.set("view engine", "ejs"); → Tells Express to use EJS templates.
+- app.set("views", path.join(__dirname, "views")); → Sets the folder where EJS files live.
+- app.use("/api", productController); → Mounts all product routes under /api.
+- app.get("/", async (req, res) => { ... }) → Root route. Reads products and renders index.ejs.
+- app.listen(port, ...) → Starts the server.
+
+
+ services/serviceProduct.js
+This file handles reading/writing the database file (db.json).
+- const fs = require("fs").promises; → Use async file system functions.
+- const filePath = path.join(__dirname, "../data/db.json"); → Path to your JSON file.
+Functions:
+- async function readDB() → Reads db.json and parses it into JS object.
+- async function writeDB(db) → Writes updated data back to db.json.
+- async function getAllProducts() → Returns the products array from the file.
+Exports:
+module.exports = { readDB, writeDB, getAllProducts };
+
+
+ controller/productController.js
+This defines your CRUD routes.
+- router.get("/products") → Returns all products as JSON.
+- router.post("/products") → Adds a new product.
+- Checks if product already exists.
+- Creates new product with id, name, price.
+- Saves to file.
+- Redirects back to / (so EJS reloads).
+- router.put("/products/:id") → Updates product by ID.
+
+- Finds product, updates name/price, saves file.
+- router.delete("/products/:id") → Deletes product by ID.
+- Filters out product, saves file.
+Exports:
+module.exports = router;
+
+
+
+
+ views/index.ejs
+This is the frontend template.
+- <%= title %> → Prints the title passed from server.
+- <% if (products && products.length > 0) { %> → Checks if products exist.
+- <% products.forEach(product => { %> ... <% }) %> → Loops through products.
+- <%= product.id %> → Prints product ID.
+- <%= product.name %> → Prints product name.
+- <%= product.price %> → Prints product price.
+- <form method="POST" action="/api/products"> → Form to add a new product.
+- Sends name and price to backend.
+- Backend saves it and reloads the page.
